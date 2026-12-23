@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.env
+esp32/config.py
+.DS_Store

@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>EcoBin-Pi Dashboard</title>
+    <style>
+      :root {
+        --bg: #f3f5f8;
+        --card: #ffffff;
+        --text: #1b2430;
+        --muted: #64748b;
+        --border: #e2e8f0;
+        --aman: #16a34a;
+        --penuh: #dc2626;
+        --tunggu: #64748b;
+      }
+      * {
+        box-sizing: border-box;
+        font-family:
+          system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        padding: 24px 16px;
+      }
+      .container {
+        max-width: 820px;
+        margin: 0 auto;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 1.5rem;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin-top: 4px;
+      }
+      .badge {
+        padding: 6px 14px;
+        border-radius: 999px;
+        font-weight: 700;
+        font-size: 0.85rem;
+        color: #fff;
+        background: var(--tunggu);
+      }
+      .badge.AMAN {
+        background: var(--aman);
+      }
+      .badge.PENUH {
+        background: var(--penuh);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 16px;
+        margin-bottom: 20px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .label {
+        color: var(--muted);
+        font-size: 0.85rem;
+        margin-bottom: 6px;
+      }
+      .value {
+        font-size: 2rem;
+        font-weight: 700;
+      }
+      .bar-bg {
+        width: 100%;
+        height: 14px;
+        background: #e2e8f0;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 10px;
+      }
+      .bar-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--aman);
+        transition:
+          width 0.3s ease,
+          background 0.3s ease;
+      }
+      .bar-fill.PENUH {
+        background: var(--penuh);
+      }
+      .meta {
+        font-size: 0.9rem;
+        line-height: 1.7;
+      }
+      .actions {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 20px;
+      }
+      button {
+        border: 1px solid var(--border);
+        background: #fff;
+        padding: 9px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--text);
+      }
+      button:hover {
+        background: #f8fafc;
+      }
+      button.btn-penuh {
+        border-color: #fecaca;
+        color: var(--penuh);
+      }
+      button.btn-aman {
+        border-color: #bbf7d0;
+        color: var(--aman);
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--border);
+      }
+      th {
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .empty {
+        color: var(--muted);
+        text-align: center;
+        padding: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <header>
+        <div>
+          <h1>EcoBin-Pi Monitoring</h1>
+          <div class="sub">
+            Ambang batas penuh: &lt; <span id="batas">10</span> cm | Tinggi
+            tong: <span id="tinggi">40</span> cm
+          </div>
+        </div>
+        <span id="statusBadge" class="badge">MENUNGGU</span>
+      </header>
+
+      <div class="grid">
+        <div class="card">
+          <div class="label">Jarak Permukaan Sampah</div>
+          <div class="value" id="jarak">-- cm</div>
+        </div>
+        <div class="card">
+          <div class="label">Estimasi Kapasitas Terisi</div>
+          <div class="value" id="persen">0%</div>
+          <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+        </div>
+        <div class="card">
+          <div class="label">Info Perangkat</div>
+          <div class="meta">
+            Sumber: <strong id="device">-</strong><br />
+            Update terakhir: <strong id="waktu">-</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn-aman" onclick="kirimSimulasi(25)">
+          Tes Simulasi AMAN (25 cm)
+        </button>
+        <button class="btn-penuh" onclick="kirimSimulasi(5)">
+          Tes Simulasi PENUH (5 cm)
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="label" style="margin-bottom: 10px">
+          Riwayat 20 Pembacaan Terakhir
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Waktu</th>
+              <th>Perangkat</th>
+              <th>Jarak</th>
+              <th>Kapasitas</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="tabelRiwayat">
+            <tr>
+              <td colspan="5" class="empty">Belum ada data masuk.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <script>
+      async function muatData() {
+        try {
+          const res = await fetch("/api/sensor");
+          const json = await res.json();
+          const t = json.terbaru;
+
+          document.getElementById("batas").textContent = json.batas_penuh_cm;
+          document.getElementById("tinggi").textContent = json.tinggi_tong_cm;
+
+          const badge = document.getElementById("statusBadge");
+          badge.textContent = t.status;
+          badge.className = "badge " + t.status;
+
+          document.getElementById("jarak").textContent =
+            t.jarak_cm === null ? "-- cm" : `${t.jarak_cm} cm`;
+          document.getElementById("persen").textContent = `${t.persen}%`;
+          document.getElementById("device").textContent = t.device;
+          document.getElementById("waktu").textContent = t.waktu;
+
+          const bar = document.getElementById("barFill");
+          bar.style.width = `${t.persen}%`;
+          bar.className = "bar-fill " + t.status;
+
+          const tbody = document.getElementById("tabelRiwayat");
+          tbody.innerHTML = "";
+          if (json.riwayat.length === 0) {
+            const tr = document.createElement("tr");
+            const td = document.createElement("td");
+            td.colSpan = 5;
+            td.className = "empty";
+            td.textContent = "Belum ada data masuk.";
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+          }
+
+          for (const item of json.riwayat) {
+            const tr = document.createElement("tr");
+            const sel = [
+              item.waktu,
+              item.device,
+              `${item.jarak_cm} cm`,
+              `${item.persen}%`,
+              item.status,
+            ];
+            sel.forEach((teks, idx) => {
+              const td = document.createElement("td");
+              td.textContent = teks;
+              if (idx === 4) {
+                td.style.fontWeight = "700";
+                td.style.color =
+                  item.status === "PENUH" ? "#dc2626" : "#16a34a";
+              }
+              tr.appendChild(td);
+            });
+            tbody.appendChild(tr);
+          }
+        } catch (err) {
+          console.error("Gagal mengambil data:", err);
+        }
+      }
+
+      async function kirimSimulasi(jarak) {
+        await fetch("/api/sensor", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ device: "simulasi-web", jarak_cm: jarak }),
+        });
+        muatData();
+      }
+
+      muatData();
+      setInterval(muatData, 1500);
+    </script>
+  </body>
+</html>
